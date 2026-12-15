@@ -53,7 +53,7 @@ h1 i{color:var(--pink);font-style:normal;font-size:.35em;vertical-align:middle;m
  <div class="ctrl">
   <svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4V8h-3l-7 8H3v-2h3l7-8h4V3zM3 8h4l2 2.3-1.3 1.5L6 10H3V8zm11 6.5l1.3-1.5L17 16v-3l4 4-4 4v-3h-4l-1.3-1.5z"/></svg>
   <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
-  <a class="play" id="play" href="https://www.youtube.com/results?search_query=%D9%85%D8%AD%D9%85%D9%88%D8%AF%20%D8%A7%D9%84%D8%B9%D8%B3%D9%8A%D9%84%D9%8A%20%D9%83%D9%84%20%D8%B3%D9%86%D8%A9%20%D9%88%D8%A7%D9%86%D8%AA%20%D8%AC%D9%86%D8%A8%D9%8A" target="_blank" rel="noopener" aria-label="شغّل الأغنية"><svg viewBox="0 0 24 24"><path id="ic" d="M6 4l15 8-15 8z"/></svg></a>
+  <button class="play" id="play" aria-label="شغّل الأغنية"><svg viewBox="0 0 24 24"><path id="ic" d="M6 4l15 8-15 8z"/></svg></button><audio id="au" src="song.mp3" preload="auto"></audio>
   <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>
   <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
  </div>
@@ -64,8 +64,21 @@ h1 i{color:var(--pink);font-style:normal;font-size:.35em;vertical-align:middle;m
 {
 const B=[[1,0,2,2],[5,0,2,2],[0,1,1,1],[0,2,1,1],[7,1,1,1],[7,2,1,1],[3,1,2,2],[1,2,2,2],[5,2,2,2],[3,3,2,2],[2,4,1,1],[5,4,1,1],[3,5,1,1],[4,5,1,1]];
 document.getElementById('heart').innerHTML=B.map(([c,r,w,h],i)=>`<div style="grid-column:${c+1}/span ${w};grid-row:${r+1}/span ${h};animation-delay:${i*.08}s"><img src="img/p${i+1}.jpg" alt=""></div>`).join('');
-const f=document.getElementById('fill'),cur=document.getElementById('cur');let t=0;
-setInterval(()=>{t=(t+1)%139;f.style.width=(t/138*100)+'%';cur.textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},1000);
+const START=8,YT='https://www.youtube.com/results?search_query=%D9%85%D8%AD%D9%85%D9%88%D8%AF%20%D8%A7%D9%84%D8%B9%D8%B3%D9%8A%D9%84%D9%8A%20%D9%83%D9%84%20%D8%B3%D9%86%D8%A9%20%D9%88%D8%A7%D9%86%D8%AA%20%D8%AC%D9%86%D8%A8%D9%8A';
+const au=document.getElementById('au'),f=document.getElementById('fill'),cur=document.getElementById('cur'),dur=document.getElementById('dur'),ic=document.getElementById('ic'),bar=document.querySelector('.bar');
+const fm=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const PLAY='M6 4l15 8-15 8z',PAUSE='M6 4h4v16H6zM14 4h4v16h-4z';
+let ok=true,started=false;au.addEventListener('error',()=>ok=false);
+const len=()=>Math.max(1,(au.duration||0)-START),pos=()=>Math.max(0,au.currentTime-START);
+document.getElementById('play').addEventListener('click',()=>{
+ if(!ok){location.href=YT;return}
+ if(au.paused){if(!started||au.currentTime<START){au.currentTime=START;started=true}au.play().catch(()=>{ok=false;location.href=YT})}else au.pause()});
+au.addEventListener('play',()=>ic.setAttribute('d',PAUSE));
+au.addEventListener('pause',()=>ic.setAttribute('d',PLAY));
+au.addEventListener('ended',()=>{started=false;ic.setAttribute('d',PLAY)});
+au.addEventListener('loadedmetadata',()=>dur.textContent=fm(len()));
+au.addEventListener('timeupdate',()=>{if(au.duration){f.style.width=(pos()/len()*100)+'%';cur.textContent=fm(pos())}});
+bar.addEventListener('click',e=>{if(!au.duration)return;const r=bar.getBoundingClientRect();au.currentTime=START+Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*len();started=true});
 }
 </script>
 </body>
